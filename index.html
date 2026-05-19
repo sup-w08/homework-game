@@ -1,0 +1,1420 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>别被老师发现</title>
+  <style>
+    :root {
+      --sky: #9bd8ff;
+      --blue: #4f9cff;
+      --ink: #24324b;
+      --muted: #63708a;
+      --chalk: #2f8c68;
+      --chalk-dark: #22664e;
+      --paper: #fffdf4;
+      --cream: #fff5d8;
+      --wood: #d9894e;
+      --wood-dark: #a95f31;
+      --coral: #ff6b62;
+      --green: #37c97a;
+      --yellow: #ffd85a;
+      --shadow: 0 18px 36px rgba(51, 76, 120, 0.18);
+      --radius: 8px;
+    }
+
+    * {
+      box-sizing: border-box;
+    }
+
+    html,
+    body {
+      min-height: 100%;
+    }
+
+    body {
+      margin: 0;
+      font-family: "Microsoft YaHei", "PingFang SC", "Noto Sans SC", system-ui, sans-serif;
+      color: var(--ink);
+      background:
+        radial-gradient(circle at 16% 8%, rgba(255, 216, 90, 0.55), transparent 18rem),
+        radial-gradient(circle at 84% 6%, rgba(79, 156, 255, 0.35), transparent 20rem),
+        linear-gradient(180deg, #e8f7ff 0%, #fff7df 100%);
+      display: block;
+      padding: 22px;
+      overflow-x: hidden;
+    }
+
+    button {
+      font-family: inherit;
+    }
+
+    .game-shell {
+      width: calc(100vw - 44px);
+      max-width: 1120px;
+      min-width: 0;
+      display: grid;
+      gap: 14px;
+      margin: 0 auto;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+    }
+
+    h1 {
+      margin: 0;
+      font-size: clamp(28px, 5vw, 54px);
+      line-height: 1.05;
+      letter-spacing: 0;
+      color: #26375c;
+      text-shadow: 0 3px 0 rgba(255, 255, 255, 0.75);
+    }
+
+    .start-btn,
+    .restart-btn {
+      border: 0;
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, #ffcf5e, #ffad43);
+      color: #492916;
+      box-shadow: 0 8px 0 #c97827, var(--shadow);
+      cursor: pointer;
+      font-size: 18px;
+      font-weight: 800;
+      min-height: 48px;
+      padding: 0 24px;
+      transition: transform 0.12s ease, box-shadow 0.12s ease;
+    }
+
+    .start-btn:active,
+    .restart-btn:active {
+      transform: translateY(5px);
+      box-shadow: 0 3px 0 #c97827, 0 10px 24px rgba(51, 76, 120, 0.15);
+    }
+
+    .board {
+      position: relative;
+      overflow: hidden;
+      width: 100%;
+      min-width: 0;
+      min-height: 560px;
+      border: 5px solid #ffffff;
+      border-radius: 18px;
+      background: linear-gradient(180deg, var(--sky) 0 28%, #ffe4a6 28% 100%);
+      box-shadow: var(--shadow);
+    }
+
+    .board.warning .classroom {
+      animation: screenShake 0.11s infinite;
+    }
+
+    .board.looking {
+      box-shadow: 0 0 0 5px rgba(255, 107, 98, 0.45), 0 22px 44px rgba(255, 107, 98, 0.32);
+    }
+
+    .danger-flash {
+      position: absolute;
+      inset: 0;
+      opacity: 0;
+      pointer-events: none;
+      background:
+        radial-gradient(circle at 50% 38%, transparent 0 28%, rgba(255, 70, 70, 0.18) 48%, rgba(255, 0, 0, 0.28) 100%);
+      transition: opacity 0.16s ease;
+      z-index: 4;
+    }
+
+    .board.warning .danger-flash,
+    .board.turning .danger-flash,
+    .board.looking .danger-flash {
+      opacity: 1;
+    }
+
+    .danger-banner {
+      position: absolute;
+      left: 50%;
+      top: 18px;
+      transform: translateX(-50%) scale(0.8);
+      display: grid;
+      place-items: center;
+      width: 132px;
+      height: 76px;
+      border: 5px solid #ffffff;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #fffb88, #ff5f57);
+      color: #ffffff;
+      text-shadow: 0 4px 0 rgba(128, 25, 25, 0.35);
+      box-shadow: 0 12px 0 rgba(142, 44, 44, 0.24), 0 18px 28px rgba(255, 75, 75, 0.28);
+      font-size: 46px;
+      font-weight: 950;
+      opacity: 0;
+      pointer-events: none;
+      z-index: 9;
+    }
+
+    .board.warning .danger-banner,
+    .board.turning .danger-banner {
+      opacity: 1;
+      animation: dangerPop 0.28s infinite alternate;
+    }
+
+    .sunbeam {
+      position: absolute;
+      inset: 0;
+      background:
+        linear-gradient(108deg, rgba(255, 255, 255, 0.42) 0 15%, transparent 15% 26%, rgba(255, 255, 255, 0.26) 26% 36%, transparent 36%),
+        repeating-linear-gradient(90deg, transparent 0 110px, rgba(255, 255, 255, 0.22) 110px 112px);
+      pointer-events: none;
+    }
+
+    .classroom {
+      position: absolute;
+      inset: 0 0 118px;
+    }
+
+    .blackboard {
+      position: absolute;
+      left: 50%;
+      top: 56px;
+      width: min(520px, 62vw);
+      height: 160px;
+      transform: translateX(-50%);
+      border: 10px solid #f0c770;
+      border-radius: var(--radius);
+      background: linear-gradient(180deg, var(--chalk), var(--chalk-dark));
+      box-shadow: inset 0 0 0 3px rgba(255, 255, 255, 0.1), 0 12px 0 rgba(86, 56, 28, 0.12);
+    }
+
+    .chalk-text {
+      position: absolute;
+      inset: 26px 28px;
+      color: rgba(255, 255, 255, 0.86);
+      font-size: clamp(22px, 4vw, 42px);
+      font-weight: 900;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-top: 3px dashed rgba(255, 255, 255, 0.38);
+      border-bottom: 3px dashed rgba(255, 255, 255, 0.38);
+    }
+
+    .window {
+      position: absolute;
+      top: 58px;
+      width: 142px;
+      height: 142px;
+      border: 8px solid #ffffff;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #c8efff, #fff4b5);
+      box-shadow: 0 8px 0 rgba(68, 91, 139, 0.1);
+    }
+
+    .window::before,
+    .window::after {
+      content: "";
+      position: absolute;
+      background: #ffffff;
+    }
+
+    .window::before {
+      left: 50%;
+      top: 0;
+      width: 8px;
+      height: 100%;
+      transform: translateX(-50%);
+    }
+
+    .window::after {
+      left: 0;
+      top: 50%;
+      width: 100%;
+      height: 8px;
+      transform: translateY(-50%);
+    }
+
+    .window.left {
+      left: 44px;
+    }
+
+    .window.right {
+      right: 44px;
+    }
+
+    .teacher-zone {
+      position: absolute;
+      left: 50%;
+      top: 214px;
+      width: 250px;
+      height: 238px;
+      transform: translateX(-50%);
+      display: grid;
+      place-items: end center;
+    }
+
+    .podium {
+      position: absolute;
+      left: 50%;
+      top: 374px;
+      width: 260px;
+      height: 84px;
+      transform: translateX(-50%);
+      border: 5px solid var(--wood-dark);
+      border-radius: 12px 12px 8px 8px;
+      background: linear-gradient(180deg, #f4b971, #c97939);
+      box-shadow: 0 12px 0 rgba(103, 62, 36, 0.18);
+      z-index: 1;
+    }
+
+    .podium::before {
+      content: "讲台";
+      position: absolute;
+      left: 50%;
+      top: 18px;
+      transform: translateX(-50%);
+      color: rgba(80, 45, 24, 0.72);
+      font-size: 24px;
+      font-weight: 950;
+    }
+
+    .teacher {
+      position: relative;
+      width: 126px;
+      height: 208px;
+      z-index: 3;
+      transform-origin: 50% 80%;
+      transition: transform 0.28s ease, filter 0.18s ease;
+    }
+
+    .teacher.teaching {
+      transform: translateY(2px) scaleX(0.9);
+    }
+
+    .teacher.warning {
+      transform: translateY(-2px) rotate(-6deg) scaleX(0.94);
+      animation: warningLean 0.24s infinite alternate ease-in-out;
+    }
+
+    .teacher.turning {
+      animation: teacherTurn 0.48s ease-in-out both;
+    }
+
+    .teacher.looking {
+      transform: translateY(-10px) scale(1.14);
+      filter: drop-shadow(0 18px 18px rgba(155, 23, 23, 0.28));
+      animation: alertWiggle 0.25s ease 2;
+    }
+
+    .teacher.warning::after,
+    .teacher.turning::after {
+      content: "!";
+      position: absolute;
+      right: -12px;
+      top: -28px;
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border: 4px solid #ffffff;
+      border-radius: 50%;
+      background: var(--coral);
+      color: #ffffff;
+      font-size: 30px;
+      font-weight: 950;
+      box-shadow: 0 8px 0 rgba(129, 31, 31, 0.2);
+      animation: pulse 0.18s infinite alternate;
+      z-index: 6;
+    }
+
+    .teacher.looking::before,
+    .teacher.looking::after {
+      content: "";
+      position: absolute;
+      top: 42px;
+      width: 94px;
+      height: 34px;
+      border-radius: 999px;
+      background: linear-gradient(90deg, rgba(255, 70, 70, 0.5), rgba(255, 70, 70, 0));
+      z-index: 0;
+    }
+
+    .teacher.looking::before {
+      left: -82px;
+      transform: rotate(15deg);
+    }
+
+    .teacher.looking::after {
+      right: -82px;
+      transform: scaleX(-1) rotate(15deg);
+    }
+
+    .teacher-head {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 86px;
+      height: 84px;
+      transform: translateX(-50%);
+      border: 4px solid #5d3f2e;
+      border-radius: 44% 44% 48% 48%;
+      background: #ffd7ac;
+      z-index: 3;
+      transition: transform 0.28s ease, width 0.28s ease, background 0.18s ease, border-radius 0.18s ease;
+    }
+
+    .teacher.teaching .teacher-head {
+      width: 78px;
+      transform: translateX(-50%) scaleX(0.86);
+      border-color: #3f2a23;
+      border-radius: 52% 52% 46% 46%;
+      background: #4d2f24;
+    }
+
+    .teacher.warning .teacher-head {
+      transform: translateX(-50%) scaleX(0.72) rotate(-8deg);
+    }
+
+    .teacher.turning .teacher-head {
+      transform: translateX(-50%) scaleX(0.42);
+    }
+
+    .teacher.looking .teacher-head {
+      transform: translateX(-50%) scaleX(1.06);
+      border-color: #7a312d;
+    }
+
+    .teacher-hair {
+      position: absolute;
+      left: 14px;
+      top: -10px;
+      width: 58px;
+      height: 30px;
+      border-radius: 50% 50% 16px 16px;
+      background: #4d2f24;
+      transition: all 0.2s ease;
+    }
+
+    .teacher.teaching .teacher-hair {
+      left: 3px;
+      top: -6px;
+      width: 70px;
+      height: 70px;
+      border-radius: 50% 50% 42% 42%;
+    }
+
+    .teacher.looking .teacher-hair {
+      background: #3b241d;
+    }
+
+    .teacher-face {
+      position: absolute;
+      inset: 26px 14px 0;
+      display: flex;
+      align-items: flex-start;
+      justify-content: center;
+      gap: 18px;
+      opacity: 1;
+      transition: opacity 0.16s ease;
+    }
+
+    .teacher.teaching .teacher-face,
+    .teacher.warning .teacher-face,
+    .teacher.turning .teacher-face,
+    .teacher.teaching .teacher-mouth,
+    .teacher.warning .teacher-mouth,
+    .teacher.turning .teacher-mouth {
+      opacity: 0;
+    }
+
+    .teacher-eye {
+      width: 8px;
+      height: 16px;
+      border-radius: 999px;
+      background: #43281f;
+      transition: width 0.12s ease, transform 0.12s ease, background 0.12s ease;
+    }
+
+    .teacher.looking .teacher-eye {
+      width: 22px;
+      height: 22px;
+      border: 4px solid #43281f;
+      background: #ffffff;
+      transform: translateY(-4px);
+      box-shadow: inset 0 0 0 5px #1d1b1a;
+    }
+
+    .teacher-mouth {
+      position: absolute;
+      left: 50%;
+      top: 58px;
+      width: 26px;
+      height: 12px;
+      transform: translateX(-50%);
+      border-bottom: 4px solid #8b4d3b;
+      border-radius: 0 0 999px 999px;
+    }
+
+    .teacher.looking .teacher-mouth {
+      top: 56px;
+      width: 38px;
+      height: 16px;
+      border: 0;
+      border-radius: 999px 999px 12px 12px;
+      background: #7a2c28;
+      box-shadow: inset 0 -5px 0 rgba(255, 255, 255, 0.25);
+    }
+
+    .teacher-body {
+      position: absolute;
+      left: 50%;
+      top: 74px;
+      width: 108px;
+      height: 122px;
+      transform: translateX(-50%);
+      border: 4px solid #2d4f7b;
+      border-radius: 30px 30px 16px 16px;
+      background: linear-gradient(180deg, #6cb7ff, #407fd5);
+      z-index: 1;
+      transition: transform 0.28s ease, background 0.18s ease;
+    }
+
+    .teacher.teaching .teacher-body {
+      background:
+        linear-gradient(90deg, transparent 0 45%, rgba(255, 255, 255, 0.45) 45% 55%, transparent 55%),
+        linear-gradient(180deg, #68aef1, #3474ca);
+    }
+
+    .teacher.looking .teacher-body {
+      background: linear-gradient(180deg, #7fc4ff, #326fd0);
+    }
+
+    .teacher-arm {
+      position: absolute;
+      top: 96px;
+      width: 24px;
+      height: 86px;
+      border-radius: 999px;
+      background: #ffd7ac;
+      border: 4px solid #5d3f2e;
+      transform-origin: top center;
+      z-index: 0;
+    }
+
+    .teacher-arm.left {
+      left: 2px;
+      transform: rotate(28deg);
+    }
+
+    .teacher-arm.right {
+      right: 2px;
+      transform: rotate(-28deg);
+    }
+
+    .teacher.teaching .teacher-arm.left {
+      transform: rotate(60deg);
+    }
+
+    .teacher.teaching .teacher-arm.right {
+      transform: rotate(-66deg);
+    }
+
+    .teacher.warning .teacher-arm.left {
+      transform: rotate(44deg);
+    }
+
+    .teacher.warning .teacher-arm.right {
+      transform: rotate(-42deg);
+    }
+
+    .teacher.looking .teacher-arm.left {
+      transform: rotate(78deg);
+    }
+
+    .teacher.looking .teacher-arm.right {
+      transform: rotate(-78deg);
+    }
+
+    .desk-row {
+      position: absolute;
+      left: 6%;
+      right: 6%;
+      bottom: 40px;
+      height: 170px;
+      display: grid;
+      grid-template-columns: 1fr minmax(220px, 330px) 1fr;
+      gap: 28px;
+      align-items: end;
+    }
+
+    .side-desk,
+    .player-desk {
+      height: 98px;
+      border: 5px solid var(--wood-dark);
+      border-radius: 14px 14px var(--radius) var(--radius);
+      background: linear-gradient(180deg, #f2ad67, var(--wood));
+      box-shadow: 0 10px 0 rgba(116, 70, 41, 0.2);
+    }
+
+    .side-desk {
+      opacity: 0.72;
+      transform: translateY(14px);
+    }
+
+    .player-area {
+      position: relative;
+      min-height: 216px;
+    }
+
+    .player-area::after {
+      content: "认真听课";
+      position: absolute;
+      left: 50%;
+      bottom: 122px;
+      transform: translateX(-50%);
+      padding: 5px 12px;
+      border: 3px solid #ffffff;
+      border-radius: 999px;
+      background: rgba(79, 156, 255, 0.9);
+      color: #ffffff;
+      font-size: 14px;
+      font-weight: 950;
+      z-index: 4;
+      opacity: 1;
+      transition: opacity 0.12s ease, transform 0.12s ease;
+    }
+
+    .player-area.working::after {
+      content: "狂写中";
+      background: rgba(255, 107, 98, 0.95);
+      transform: translateX(-50%) translateY(-8px) rotate(-3deg);
+      animation: labelJitter 0.12s infinite alternate;
+    }
+
+    .student {
+      position: absolute;
+      left: 50%;
+      bottom: 72px;
+      width: 94px;
+      height: 122px;
+      transform: translateX(-50%);
+      z-index: 2;
+    }
+
+    .student::after {
+      content: "";
+      position: absolute;
+      right: -4px;
+      bottom: 24px;
+      width: 42px;
+      height: 8px;
+      border-radius: 999px;
+      background: #2564b8;
+      transform: rotate(-22deg);
+      opacity: 0;
+      transform-origin: left center;
+    }
+
+    .student-head {
+      position: absolute;
+      left: 50%;
+      top: 0;
+      width: 74px;
+      height: 70px;
+      transform: translateX(-50%);
+      border: 4px solid #61412d;
+      border-radius: 50%;
+      background: #ffd3a0;
+    }
+
+    .student-hair {
+      position: absolute;
+      left: 8px;
+      top: -6px;
+      width: 58px;
+      height: 28px;
+      border-radius: 50% 50% 12px 12px;
+      background: #3b2a26;
+    }
+
+    .student-eye {
+      position: absolute;
+      top: 34px;
+      width: 8px;
+      height: 10px;
+      border-radius: 999px;
+      background: #2b2422;
+    }
+
+    .student-eye.left {
+      left: 22px;
+    }
+
+    .student-eye.right {
+      right: 22px;
+    }
+
+    .student-mouth {
+      position: absolute;
+      left: 50%;
+      top: 52px;
+      width: 22px;
+      height: 9px;
+      transform: translateX(-50%);
+      border-bottom: 3px solid #8b4d3b;
+      border-radius: 999px;
+      transition: width 0.12s ease, border-color 0.12s ease;
+    }
+
+    .player-area.working .student-mouth {
+      width: 13px;
+      border-bottom-color: #b04a43;
+    }
+
+    .student-body {
+      position: absolute;
+      left: 50%;
+      top: 62px;
+      width: 82px;
+      height: 62px;
+      transform: translateX(-50%);
+      border: 4px solid #7b4b26;
+      border-radius: 24px 24px 10px 10px;
+      background: #ffcf5e;
+    }
+
+    .homework-paper {
+      position: absolute;
+      left: 50%;
+      bottom: 104px;
+      width: 108px;
+      height: 76px;
+      transform: translateX(-50%) rotate(-3deg);
+      border: 3px solid #84a2c2;
+      border-radius: 6px;
+      background:
+        repeating-linear-gradient(180deg, transparent 0 13px, rgba(79, 156, 255, 0.26) 13px 15px),
+        var(--paper);
+      opacity: 0;
+      transition: opacity 0.14s ease, transform 0.14s ease;
+      z-index: 3;
+    }
+
+    .homework-paper::after {
+      content: "";
+      position: absolute;
+      right: 12px;
+      bottom: 12px;
+      width: 32px;
+      height: 4px;
+      border-radius: 999px;
+      background: var(--coral);
+      box-shadow: -20px -18px 0 #8edbff;
+    }
+
+    .homework-paper::before {
+      content: "";
+      position: absolute;
+      left: 14px;
+      top: 16px;
+      width: 14px;
+      height: 4px;
+      border-radius: 999px;
+      background: #2c65b5;
+      opacity: 0;
+      box-shadow:
+        22px 0 0 #2c65b5,
+        10px 17px 0 #2c65b5,
+        44px 17px 0 #2c65b5,
+        18px 34px 0 #2c65b5,
+        54px 34px 0 #2c65b5;
+    }
+
+    .player-area.working .student {
+      animation: scribble 0.085s infinite alternate ease-in-out;
+    }
+
+    .player-area.working .student::after {
+      opacity: 1;
+      animation: pencilSlash 0.12s infinite alternate ease-in-out;
+    }
+
+    .player-area.working .homework-paper {
+      opacity: 1;
+      transform: translateX(-50%) translateY(8px) rotate(-3deg);
+      box-shadow: 0 8px 0 rgba(72, 102, 142, 0.16);
+    }
+
+    .player-area.working .homework-paper::before {
+      opacity: 1;
+      animation: writeLines 0.22s steps(2) infinite;
+    }
+
+    .status-bubble {
+      position: absolute;
+      right: clamp(18px, 4vw, 44px);
+      top: 230px;
+      min-width: 156px;
+      border: 4px solid #ffffff;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.9);
+      box-shadow: 0 10px 0 rgba(70, 93, 130, 0.12);
+      padding: 12px 14px;
+      z-index: 5;
+    }
+
+    .status-label {
+      display: block;
+      color: var(--muted);
+      font-size: 13px;
+      font-weight: 800;
+    }
+
+    .status-value {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      margin-top: 4px;
+      font-size: 26px;
+      font-weight: 900;
+    }
+
+    .status-dot {
+      width: 16px;
+      height: 16px;
+      border-radius: 50%;
+      background: var(--green);
+      box-shadow: 0 0 0 5px rgba(55, 201, 122, 0.18);
+    }
+
+    .danger .status-dot {
+      background: var(--coral);
+      box-shadow: 0 0 0 5px rgba(255, 107, 98, 0.22);
+      animation: pulse 0.42s infinite alternate;
+    }
+
+    .warn .status-dot {
+      background: var(--yellow);
+      box-shadow: 0 0 0 5px rgba(255, 216, 90, 0.28);
+      animation: pulse 0.25s infinite alternate;
+    }
+
+    .hud {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      min-height: 118px;
+      border-top: 5px solid rgba(255, 255, 255, 0.95);
+      background: rgba(255, 253, 244, 0.96);
+      display: grid;
+      grid-template-columns: minmax(0, 1fr) minmax(170px, 230px);
+      gap: 18px;
+      align-items: center;
+      padding: 18px clamp(16px, 4vw, 34px);
+    }
+
+    .meters {
+      display: grid;
+      gap: 14px;
+    }
+
+    .meter-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 6px;
+      font-size: 15px;
+      font-weight: 900;
+    }
+
+    .meter-head span:last-child {
+      color: var(--muted);
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bar {
+      height: 18px;
+      overflow: hidden;
+      border: 3px solid #32466c;
+      border-radius: 999px;
+      background: #d9e9ff;
+    }
+
+    .bar-fill {
+      width: 0%;
+      height: 100%;
+      border-radius: inherit;
+      background: repeating-linear-gradient(45deg, #44d886 0 12px, #30bf72 12px 24px);
+      transition: width 0.08s linear;
+    }
+
+    .time-fill {
+      width: 100%;
+      background: repeating-linear-gradient(45deg, #58a8ff 0 12px, #3b88e7 12px 24px);
+    }
+
+    .work-btn {
+      position: relative;
+      width: 100%;
+      min-height: 76px;
+      border: 0;
+      border-radius: 18px;
+      background: linear-gradient(180deg, #ff8179, #f34f55);
+      color: #ffffff;
+      box-shadow: 0 10px 0 #b93237, 0 18px 24px rgba(243, 79, 85, 0.24);
+      cursor: pointer;
+      font-size: clamp(20px, 3vw, 30px);
+      font-weight: 950;
+      touch-action: none;
+      user-select: none;
+      transition: transform 0.1s ease, box-shadow 0.1s ease, filter 0.1s ease;
+    }
+
+    .work-btn::before {
+      content: "";
+      position: absolute;
+      inset: 10px 16px auto;
+      height: 12px;
+      border-radius: 999px;
+      background: rgba(255, 255, 255, 0.28);
+    }
+
+    .work-btn:disabled {
+      cursor: not-allowed;
+      filter: grayscale(0.35);
+      opacity: 0.76;
+    }
+
+    .work-btn.pressed {
+      transform: translateY(7px);
+      box-shadow: 0 3px 0 #b93237, 0 10px 20px rgba(243, 79, 85, 0.22);
+    }
+
+    .message {
+      position: absolute;
+      inset: 0;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 22px;
+      background: rgba(34, 47, 78, 0.42);
+      backdrop-filter: blur(4px);
+      z-index: 20;
+    }
+
+    .message.show {
+      display: flex;
+    }
+
+    .message-card {
+      width: 100%;
+      max-width: 460px;
+      border: 5px solid #ffffff;
+      border-radius: 18px;
+      background: var(--paper);
+      box-shadow: var(--shadow);
+      padding: 28px;
+      text-align: center;
+    }
+
+    .message-icon {
+      width: 74px;
+      height: 74px;
+      border-radius: 50%;
+      display: grid;
+      place-items: center;
+      margin: 0 auto 14px;
+      background: #dff7ff;
+      color: var(--blue);
+      font-size: 42px;
+      font-weight: 950;
+    }
+
+    .message-card.fail .message-icon {
+      background: #ffe0dc;
+      color: var(--coral);
+    }
+
+    .message-card.success .message-icon {
+      background: #dcffe9;
+      color: #22a967;
+    }
+
+    .message-title {
+      margin: 0 0 8px;
+      font-size: clamp(26px, 5vw, 38px);
+      line-height: 1.1;
+      font-weight: 950;
+    }
+
+    .message-text {
+      margin: 0 0 20px;
+      color: var(--muted);
+      font-size: 16px;
+      line-height: 1.6;
+      font-weight: 700;
+    }
+
+    .hint {
+      color: #59677f;
+      font-size: 14px;
+      font-weight: 700;
+      text-align: center;
+    }
+
+    @keyframes scribble {
+      from { transform: translateX(-50%) translate(-5px, 1px) rotate(-4deg); }
+      to { transform: translateX(-50%) translate(5px, -2px) rotate(4deg); }
+    }
+
+    @keyframes alertWiggle {
+      0%, 100% { transform: translateY(-10px) scale(1.14) rotate(-1deg); }
+      50% { transform: translateY(-14px) scale(1.17) rotate(2deg); }
+    }
+
+    @keyframes pulse {
+      from { transform: scale(1); }
+      to { transform: scale(1.18); }
+    }
+
+    @keyframes warningLean {
+      from { transform: translateY(-2px) rotate(-7deg) scaleX(0.94); }
+      to { transform: translateY(-5px) rotate(6deg) scaleX(0.94); }
+    }
+
+    @keyframes teacherTurn {
+      0% { transform: translateY(-2px) scaleX(0.9) rotate(-6deg); }
+      45% { transform: translateY(-8px) scaleX(0.34) rotate(0deg); }
+      100% { transform: translateY(-10px) scaleX(1.1) rotate(0deg); }
+    }
+
+    @keyframes screenShake {
+      0%, 100% { transform: translate(0, 0); }
+      25% { transform: translate(2px, -1px); }
+      50% { transform: translate(-2px, 1px); }
+      75% { transform: translate(1px, 2px); }
+    }
+
+    @keyframes dangerPop {
+      from { transform: translateX(-50%) scale(0.88) rotate(-4deg); }
+      to { transform: translateX(-50%) scale(1.06) rotate(4deg); }
+    }
+
+    @keyframes labelJitter {
+      from { transform: translateX(-50%) translateY(-8px) rotate(-3deg); }
+      to { transform: translateX(-50%) translateY(-13px) rotate(3deg); }
+    }
+
+    @keyframes pencilSlash {
+      from { transform: rotate(-34deg) translateX(-8px); }
+      to { transform: rotate(-12deg) translateX(8px); }
+    }
+
+    @keyframes writeLines {
+      from { transform: translateX(0); }
+      to { transform: translateX(12px); }
+    }
+
+    @media (max-width: 760px) {
+      body {
+        padding: 14px;
+      }
+
+      .game-shell {
+        width: 350px;
+        max-width: calc(100vw - 28px);
+        margin-left: 0;
+        margin-right: 0;
+      }
+
+      .topbar {
+        align-items: stretch;
+        flex-direction: column;
+      }
+
+      .start-btn {
+        width: 100%;
+      }
+
+      .board {
+        min-height: 660px;
+      }
+
+      .message {
+        padding: 22px;
+      }
+
+      .message-card {
+        max-width: calc(100vw - 72px);
+        padding: 24px 18px;
+      }
+
+      .classroom {
+        inset: 0 0 204px;
+      }
+
+      .window {
+        width: 96px;
+        height: 96px;
+        top: 84px;
+      }
+
+      .window.left {
+        left: 20px;
+      }
+
+      .window.right {
+        right: 20px;
+      }
+
+      .blackboard {
+        top: 52px;
+        width: 62%;
+        height: 132px;
+      }
+
+      .teacher-zone {
+        top: 204px;
+      }
+
+      .status-bubble {
+        top: 18px;
+        right: 18px;
+        min-width: 136px;
+        padding: 10px 12px;
+      }
+
+      .status-value {
+        font-size: 22px;
+      }
+
+      .desk-row {
+        left: 4%;
+        right: 4%;
+        grid-template-columns: minmax(0, 1fr);
+        bottom: 16px;
+      }
+
+      .side-desk {
+        display: none;
+      }
+
+      .hud {
+        min-height: 204px;
+        grid-template-columns: 1fr;
+        align-content: center;
+      }
+    }
+  </style>
+</head>
+<body>
+  <main class="game-shell" aria-label="别被老师发现小游戏">
+    <header class="topbar">
+      <h1>别被老师发现</h1>
+      <button class="start-btn" id="startBtn" type="button">开始游戏</button>
+    </header>
+
+    <section class="board" id="gameBoard" aria-live="polite">
+      <div class="sunbeam"></div>
+      <div class="danger-flash"></div>
+      <div class="danger-banner" id="dangerBanner">!!!</div>
+      <div class="classroom">
+        <div class="window left"></div>
+        <div class="window right"></div>
+        <div class="blackboard">
+          <div class="chalk-text">上课中：保持安静</div>
+        </div>
+
+        <div class="teacher-zone">
+          <div class="teacher teaching" id="teacher" aria-hidden="true">
+            <div class="teacher-arm left"></div>
+            <div class="teacher-arm right"></div>
+            <div class="teacher-body"></div>
+            <div class="teacher-head">
+              <div class="teacher-hair"></div>
+              <div class="teacher-face">
+                <span class="teacher-eye"></span>
+                <span class="teacher-eye"></span>
+              </div>
+              <div class="teacher-mouth"></div>
+            </div>
+          </div>
+        </div>
+        <div class="podium" aria-hidden="true"></div>
+
+        <div class="status-bubble" id="statusBubble">
+          <span class="status-label">老师状态</span>
+          <strong class="status-value"><span class="status-dot"></span><span id="teacherState">讲课</span></strong>
+        </div>
+
+        <div class="desk-row">
+          <div class="side-desk"></div>
+          <div class="player-area" id="playerArea">
+            <div class="homework-paper"></div>
+            <div class="student" aria-hidden="true">
+              <div class="student-body"></div>
+              <div class="student-head">
+                <div class="student-hair"></div>
+                <span class="student-eye left"></span>
+                <span class="student-eye right"></span>
+                <div class="student-mouth"></div>
+              </div>
+            </div>
+            <div class="player-desk"></div>
+          </div>
+          <div class="side-desk"></div>
+        </div>
+      </div>
+
+      <div class="hud">
+        <div class="meters">
+          <div>
+            <div class="meter-head"><span>作业进度</span><span id="progressText">0%</span></div>
+            <div class="bar" role="progressbar" aria-label="作业进度" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0">
+              <div class="bar-fill" id="progressFill"></div>
+            </div>
+          </div>
+          <div>
+            <div class="meter-head"><span>剩余时间</span><span id="timeText">45.0 秒</span></div>
+            <div class="bar" role="progressbar" aria-label="剩余时间" aria-valuemin="0" aria-valuemax="45" aria-valuenow="45">
+              <div class="bar-fill time-fill" id="timeFill"></div>
+            </div>
+          </div>
+        </div>
+        <button class="work-btn" id="workBtn" type="button" disabled>补作业</button>
+      </div>
+
+      <div class="message show" id="messageLayer">
+        <div class="message-card" id="messageCard">
+          <div class="message-icon" id="messageIcon">▶</div>
+          <h2 class="message-title" id="messageTitle">准备上课</h2>
+          <p class="message-text" id="messageText">按“开始游戏”，趁老师讲课时按住“补作业”。老师回头就要立刻松手。</p>
+          <button class="restart-btn" id="overlayBtn" type="button">开始游戏</button>
+        </div>
+      </div>
+    </section>
+
+    <p class="hint">小技巧：老师状态变成“回头”时马上松开，假装认真听课。</p>
+  </main>
+
+  <script>
+    const COURSE_SECONDS = 45;
+    const PROGRESS_PER_SECOND = 24;
+    const LOOK_MIN = 1050;
+    const LOOK_MAX = 2200;
+    const TEACH_MIN = 1500;
+    const TEACH_MAX = 3200;
+    const WARNING_MS = 950;
+    const TURNING_MS = 480;
+
+    const startBtn = document.getElementById("startBtn");
+    const overlayBtn = document.getElementById("overlayBtn");
+    const workBtn = document.getElementById("workBtn");
+    const gameBoard = document.getElementById("gameBoard");
+    const playerArea = document.getElementById("playerArea");
+    const teacher = document.getElementById("teacher");
+    const teacherState = document.getElementById("teacherState");
+    const statusBubble = document.getElementById("statusBubble");
+    const progressText = document.getElementById("progressText");
+    const progressFill = document.getElementById("progressFill");
+    const timeText = document.getElementById("timeText");
+    const timeFill = document.getElementById("timeFill");
+    const messageLayer = document.getElementById("messageLayer");
+    const messageCard = document.getElementById("messageCard");
+    const messageIcon = document.getElementById("messageIcon");
+    const messageTitle = document.getElementById("messageTitle");
+    const messageText = document.getElementById("messageText");
+
+    let gameState = "ready";
+    let progress = 0;
+    let timeLeft = COURSE_SECONDS;
+    let isWorking = false;
+    let teacherMode = "teaching";
+    let lastFrame = 0;
+    let animationId = 0;
+    let teacherTimer = 0;
+
+    function randomBetween(min, max) {
+      return Math.floor(min + Math.random() * (max - min));
+    }
+
+    function setMessage(type, title, text, buttonText) {
+      messageCard.className = `message-card ${type}`;
+      messageIcon.textContent = type === "success" ? "✓" : type === "fail" ? "!" : "▶";
+      messageTitle.textContent = title;
+      messageText.textContent = text;
+      overlayBtn.textContent = buttonText;
+      messageLayer.classList.add("show");
+    }
+
+    function hideMessage() {
+      messageLayer.classList.remove("show");
+    }
+
+    function setTeacherMode(mode) {
+      teacherMode = mode;
+      teacher.className = `teacher ${mode}`;
+      gameBoard.classList.toggle("warning", mode === "warning");
+      gameBoard.classList.toggle("turning", mode === "turning");
+      gameBoard.classList.toggle("looking", mode === "looking");
+      statusBubble.classList.toggle("warn", mode === "warning" || mode === "turning");
+      statusBubble.classList.toggle("danger", mode === "looking");
+
+      const labels = {
+        teaching: "讲课",
+        warning: "要回头",
+        turning: "转身中",
+        looking: "回头!"
+      };
+      teacherState.textContent = labels[mode];
+    }
+
+    function updateWorking(working) {
+      isWorking = working && gameState === "playing";
+      workBtn.classList.toggle("pressed", isWorking);
+      playerArea.classList.toggle("working", isWorking);
+    }
+
+    function renderMeters() {
+      const roundedProgress = Math.min(100, Math.floor(progress));
+      progressFill.style.width = `${Math.min(100, progress)}%`;
+      progressText.textContent = `${roundedProgress}%`;
+      progressFill.parentElement.setAttribute("aria-valuenow", String(roundedProgress));
+
+      const timePercent = Math.max(0, timeLeft / COURSE_SECONDS * 100);
+      timeFill.style.width = `${timePercent}%`;
+      timeText.textContent = `${Math.max(0, timeLeft).toFixed(1)} 秒`;
+      timeFill.parentElement.setAttribute("aria-valuenow", String(Math.max(0, Math.ceil(timeLeft))));
+    }
+
+    function isCaught() {
+      return teacherMode === "looking";
+    }
+
+    function scheduleTeacherTurn() {
+      clearTimeout(teacherTimer);
+      if (gameState !== "playing") return;
+
+      setTeacherMode("teaching");
+      teacherTimer = window.setTimeout(() => {
+        if (gameState !== "playing") return;
+        setTeacherMode("warning");
+
+        teacherTimer = window.setTimeout(() => {
+          if (gameState !== "playing") return;
+          setTeacherMode("turning");
+
+          teacherTimer = window.setTimeout(() => {
+            if (gameState !== "playing") return;
+            setTeacherMode("looking");
+
+            if (isWorking) {
+              endGame(false, "被老师发现了", "老师突然正面盯住你，作业本还摊在桌上。");
+              return;
+            }
+
+            teacherTimer = window.setTimeout(() => {
+              if (gameState !== "playing") return;
+              scheduleTeacherTurn();
+            }, randomBetween(LOOK_MIN, LOOK_MAX));
+          }, TURNING_MS);
+        }, WARNING_MS);
+      }, randomBetween(TEACH_MIN, TEACH_MAX));
+    }
+
+    function startGame() {
+      clearTimeout(teacherTimer);
+      cancelAnimationFrame(animationId);
+
+      gameState = "playing";
+      progress = 0;
+      timeLeft = COURSE_SECONDS;
+      lastFrame = performance.now();
+      workBtn.disabled = false;
+      startBtn.textContent = "重新开始";
+      setTeacherMode("teaching");
+      updateWorking(false);
+      hideMessage();
+      renderMeters();
+      scheduleTeacherTurn();
+      animationId = requestAnimationFrame(tick);
+    }
+
+    function endGame(won, title, text) {
+      if (gameState !== "playing") return;
+      gameState = won ? "success" : "fail";
+      clearTimeout(teacherTimer);
+      cancelAnimationFrame(animationId);
+      workBtn.disabled = true;
+      gameBoard.classList.remove("warning", "turning", "looking");
+      updateWorking(false);
+      setMessage(won ? "success" : "fail", title, text, "再来一局");
+    }
+
+    function tick(now) {
+      if (gameState !== "playing") return;
+
+      const delta = Math.min(0.05, (now - lastFrame) / 1000);
+      lastFrame = now;
+      timeLeft -= delta;
+
+      if (isWorking) {
+        if (isCaught()) {
+          endGame(false, "被老师发现了", "老师正面盯住你的时候，你还在疯狂补作业。");
+          return;
+        }
+        progress += PROGRESS_PER_SECOND * delta;
+      }
+
+      if (progress >= 100) {
+        progress = 100;
+        renderMeters();
+        endGame(true, "作业补完了", "下课铃响之前成功交差，表情管理也很到位。");
+        return;
+      }
+
+      if (timeLeft <= 0) {
+        timeLeft = 0;
+        renderMeters();
+        endGame(false, "下课了", "课程结束了，作业还没补完。下次手速再快一点。");
+        return;
+      }
+
+      renderMeters();
+      animationId = requestAnimationFrame(tick);
+    }
+
+    function releaseWork() {
+      updateWorking(false);
+    }
+
+    startBtn.addEventListener("click", startGame);
+    overlayBtn.addEventListener("click", startGame);
+
+    workBtn.addEventListener("pointerdown", (event) => {
+      event.preventDefault();
+      if (gameState !== "playing") return;
+      workBtn.setPointerCapture(event.pointerId);
+      updateWorking(true);
+      if (isCaught()) {
+        endGame(false, "被老师发现了", "你刚按下按钮，老师已经回头看着你了。");
+      }
+    });
+
+    workBtn.addEventListener("pointerup", releaseWork);
+    workBtn.addEventListener("pointercancel", releaseWork);
+    workBtn.addEventListener("lostpointercapture", releaseWork);
+    workBtn.addEventListener("pointerleave", (event) => {
+      if (event.buttons === 0) releaseWork();
+    });
+
+    document.addEventListener("visibilitychange", () => {
+      if (document.hidden) releaseWork();
+    });
+
+    renderMeters();
+  </script>
+</body>
+</html>
